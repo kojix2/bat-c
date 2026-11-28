@@ -9,9 +9,6 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      - run: git submodule update --init
       - run: cargo test --verbose
       - run: cargo build --verbose
 
@@ -21,25 +18,23 @@ jobs:
 
       - name: Run test script on Linux and macOS
         if: matrix.os != 'windows'
-        run: cd test && ./test.sh
-      
+        run: ./test/test.sh
+
       - name: Run test script on Windows
         if: matrix.os == 'windows'
-        run: cd test && ./test.bat
+        run: cmd /c test\test.bat
 
       - run: cargo build --release --verbose
 
       - name: Create Zip Archive for Linux
         if: matrix.os == 'ubuntu'
         run: |
-          cd target/release
-          zip -r bat_c_ubuntu.zip libbat_c.a libbat_c.so ../../bat.h ../../README.md
+          zip -j target/release/bat_c_ubuntu.zip target/release/libbat_c.a target/release/libbat_c.so bat.h README.md LICENSE.txt
 
       - name: Create Zip Archive for macOS
         if: matrix.os == 'macos'
         run: |
-          cd target/release
-          zip -r bat_c_macos.zip libbat_c.a libbat_c.dylib ../../bat.h ../../README.md
+          zip -j target/release/bat_c_macos.zip target/release/libbat_c.a target/release/libbat_c.dylib bat.h README.md LICENSE.txt
 
       - name: Create Zip Archive for Windows
         if: matrix.os == 'windows'
@@ -50,12 +45,13 @@ jobs:
             "target/release/bat_c.dll",
             "target/release/bat_c.dll.lib",
             "bat.h",
-            "README.md"
+            "README.md",
+            "LICENSE.txt"
           )
           Compress-Archive -Path $paths -DestinationPath $output
 
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}-test
-          path: |
-            target/release/bat_c_${{ matrix.os }}.zip
+          path: target/release/bat_c_${{ matrix.os }}.zip
+          if-no-files-found: error

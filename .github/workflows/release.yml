@@ -6,8 +6,8 @@ on:
       - "v*"
 
 jobs:
-  build_release_x64:
-    name: Build Release x64
+  build_release:
+    name: Build Release
     strategy:
       matrix:
         os: [ubuntu, macos, windows]
@@ -15,8 +15,6 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
-        with:
-          submodules: true
       - name: Build
         run: |
           rustup update
@@ -25,14 +23,12 @@ jobs:
       - name: Create Zip Archive for Linux
         if: matrix.os == 'ubuntu'
         run: |
-          cd target/release
-          zip -r bat_c_ubuntu.zip libbat_c.a libbat_c.so ../../bat.h ../../README.md
+          zip -j target/release/bat_c_ubuntu.zip target/release/libbat_c.a target/release/libbat_c.so bat.h README.md LICENSE.txt
 
       - name: Create Zip Archive for macOS
         if: matrix.os == 'macos'
         run: |
-          cd target/release
-          zip -r bat_c_macos.zip libbat_c.a libbat_c.dylib ../../bat.h ../../README.md
+          zip -j target/release/bat_c_macos.zip target/release/libbat_c.a target/release/libbat_c.dylib bat.h README.md LICENSE.txt
 
       - name: Create Zip Archive for Windows
         if: matrix.os == 'windows'
@@ -43,14 +39,13 @@ jobs:
             "target/release/bat_c.dll",
             "target/release/bat_c.dll.lib",
             "bat.h",
-            "README.md"
+            "README.md",
+            "LICENSE.txt"
           )
           Compress-Archive -Path $paths -DestinationPath $output
 
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v3
         with:
-          files: |
-            target/release/bat_c_ubuntu.zip
-            target/release/bat_c_macos.zip
-            target/release/bat_c_windows.zip
+          files: target/release/bat_c_${{ matrix.os }}.zip
+          fail_on_unmatched_files: true
