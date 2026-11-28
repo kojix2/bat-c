@@ -451,6 +451,41 @@ mod tests {
     }
 
     #[test]
+    fn test_highlight_line_does_not_emit_ansi_when_colors_are_disabled() {
+        let input = c"highlighted line\n";
+        let options = BatPrintOptions {
+            colored_output: false,
+            header: false,
+            line_numbers: false,
+            grid: false,
+            rule: false,
+            highlight_line: 1,
+            ..test_options()
+        };
+        let mut output = std::ptr::null();
+        let mut output_length = 0;
+
+        let result = unsafe {
+            bat_pretty_print_to_string(
+                input.as_ptr(),
+                input.to_bytes().len(),
+                BatInputType::BatBytes as i32,
+                std::ptr::null(),
+                c"ansi".as_ptr(),
+                options,
+                &mut output,
+                &mut output_length,
+            )
+        };
+
+        assert_eq!(result, 0);
+        assert!(!output.is_null());
+        assert_eq!(unsafe { CStr::from_ptr(output) }, input);
+        assert_eq!(output_length, input.to_bytes().len());
+        unsafe { bat_free_string(output) };
+    }
+
+    #[test]
     fn test_bat_c_version() {
         let version = unsafe { CStr::from_ptr(bat_c_version()).to_str().unwrap() };
         assert_eq!(version, env!("CARGO_PKG_VERSION"));
