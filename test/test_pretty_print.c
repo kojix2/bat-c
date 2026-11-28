@@ -2,7 +2,7 @@
 #include <string.h>
 #include "../bat.h"
 
-int main()
+int main(void)
 {
     const char *text = "<span style=\"color: #ff00cc\">Hello world!</span>\n";
     const char *language = "html";
@@ -23,34 +23,30 @@ int main()
         .paging_mode = 0,
         .highlight_line = 0};
 
-    // Test with bytes input
-    bat_pretty_print(
-        text,
-        strlen(text),
-        BatBytes,
-        language,
-        theme,
-        options);
+    if (bat_pretty_print(text, strlen(text), BatBytes, language, theme, options) != 0)
+        return 1;
 
-    // Test with file input
-    const char *file_path = "test_input.html";
-    bat_pretty_print(
-        file_path,
-        0,
-        BatFile,
-        language,
-        theme,
-        options);
+    if (bat_pretty_print("test_input.html", 0, BatFile, language, theme, options) != 0)
+        return 1;
 
-    // Test with multiple files input
     const char *file_paths[] = {"test_input1.html", "test_input2.html"};
-    bat_pretty_print(
-        (const char *)file_paths,
-        2,
-        BatFiles,
-        language,
-        theme,
-        options);
+    if (bat_pretty_print((const char *)file_paths, 2, BatFiles, language, theme, options) != 0)
+        return 1;
+
+    const char *output = NULL;
+    size_t output_length = 0;
+    BatPrintOptions plain = {0};
+    if (bat_pretty_print_to_string(text, strlen(text), BatBytes, language, theme,
+                                  plain, &output, &output_length) != 0)
+        return 1;
+
+    int matches = output && output_length == strlen(text) && strcmp(output, text) == 0;
+    bat_free_string(output);
+    if (!matches)
+    {
+        fputs("Unexpected bat_pretty_print_to_string output\n", stderr);
+        return 1;
+    }
 
     return 0;
 }
