@@ -3,5 +3,12 @@
   "extends": [
     "config:best-practices",
     "schedule:quarterly"
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "pinDigests": false
+    }
   ]
 }
