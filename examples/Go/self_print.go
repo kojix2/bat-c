@@ -2,9 +2,10 @@ package main
 
 /*
 #cgo CFLAGS: -I../..
-#cgo LDFLAGS: -L../../target/release -lbat_c
+#cgo !bat_c_static LDFLAGS: -L../../target/release -lbat_c
+#cgo bat_c_static LDFLAGS: ${SRCDIR}/../../target/release/libbat_c.a
 #include "bat.h"
-#include <string.h>
+#include <stdlib.h>
 */
 import "C"
 import (
@@ -35,16 +36,13 @@ func main() {
 	var out *C.char
 	var outLen C.size_t
 
-	ret := C.bat_pretty_print_to_string(
-		C.CString(filePath),
-		0,
-		1, // BatFile
-		C.CString("go"),
-		C.CString("Nord"),
-		opt,
-		&out,
-		&outLen,
-	)
+	input := C.CString(filePath)
+	language := C.CString("go")
+	theme := C.CString("Nord")
+	ret := C.bat_pretty_print_to_string(input, 0, C.BatFile, language, theme, opt, &out, &outLen)
+	C.free(unsafe.Pointer(input))
+	C.free(unsafe.Pointer(language))
+	C.free(unsafe.Pointer(theme))
 
 	if ret != 0 {
 		fmt.Fprintln(os.Stderr, "error")

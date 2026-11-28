@@ -8,3 +8,4 @@ examples/*/zig-out/
 examples/*/.*
 examples/*/basic
 examples/*/self_print
+/examples/Go/*-static

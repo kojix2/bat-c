@@ -14,7 +14,7 @@ LIB_TARGET := $(BUILD_DIR)/libbat_c.$(LIB_EXT)
 
 all: basic self_print
 
-$(LIB_TARGET):
+$(LIB_TARGET) $(BUILD_DIR)/libbat_c.a:
 	cargo build --manifest-path $(ROOT)/Cargo.toml --release
 
 basic: $(LIB_TARGET) basic.go
@@ -30,10 +30,10 @@ run-self_print: self_print
 	$(RUN_ENV) ./self_print
 
 static-basic: $(BUILD_DIR)/libbat_c.a basic.go
-	CGO_LDFLAGS="-L$(BUILD_DIR) -lbat_c" go build -o basic-static basic.go
+	go build -tags bat_c_static -o basic-static basic.go
 
 static-self_print: $(BUILD_DIR)/libbat_c.a self_print.go
-	CGO_LDFLAGS="-L$(BUILD_DIR) -lbat_c" go build -o self_print-static self_print.go
+	go build -tags bat_c_static -o self_print-static self_print.go
 
 clean:
 	rm -f basic self_print basic-static self_print-static
