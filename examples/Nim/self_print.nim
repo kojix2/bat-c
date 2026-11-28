@@ -10,6 +10,9 @@ else:
   {.passL: "-Wl,-rpath=" & libPath.}
 
 type
+  # Nim's cstring generates char *, but bat returns a read-only string.
+  ConstCString {.importc: "const char *", nodecl.} = distinct cstring
+
   BatPrintOptions {.importc, header: rootPath / "bat.h".} = object
     tab_width: csize_t
     colored_output: uint8
@@ -28,10 +31,10 @@ type
 proc bat_pretty_print_to_string(
   input: pointer, input_len: csize_t, input_type: cint,
   language: cstring, theme: cstring, options: BatPrintOptions,
-  output: ptr cstring, output_len: ptr csize_t
+  output: ptr ConstCString, output_len: ptr csize_t
 ): cint {.importc, header: rootPath / "bat.h".}
 
-proc bat_free_string(s: cstring) {.importc, header: rootPath / "bat.h".}
+proc bat_free_string(s: ConstCString) {.importc, header: rootPath / "bat.h".}
 
 proc main() =
   let filePath = currentSourcePath
@@ -41,7 +44,7 @@ proc main() =
     snip: 1, wrapping_mode: 1, use_italics: 1, paging_mode: 0, highlight_line: 0
   )
 
-  var output: cstring
+  var output: ConstCString
   var output_len: csize_t
 
   let ret = bat_pretty_print_to_string(
@@ -53,7 +56,7 @@ proc main() =
     stderr.writeLine("error")
     quit(1)
 
-  stdout.write($output)
+  stdout.write($cstring(output))
   bat_free_string(output)
 
 main()
