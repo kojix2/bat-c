@@ -2,7 +2,7 @@ name: examples
 on: [push, pull_request]
 
 jobs:
-  test-c:
+  build-library:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -12,6 +12,32 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build Rust library
         run: cargo build --release
+      - name: Upload bat-c library
+        uses: actions/upload-artifact@v7
+        with:
+          name: bat-c-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            target/release/libbat_c.a
+            target/release/libbat_c.so
+            target/release/libbat_c.dylib
+          if-no-files-found: error
+          overwrite: true
+
+  test-c:
+    needs: build-library
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v7
+      - &download-library
+        name: Download bat-c library
+        uses: actions/download-artifact@v8
+        with:
+          name: bat-c-${{ runner.os }}-${{ runner.arch }}
+          path: target/release
       - name: Build and run C examples
         run: |
           cd examples/C
@@ -20,6 +46,7 @@ jobs:
           make run-self_print > /dev/null
 
   test-python:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -27,18 +54,18 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
           check-latest: true
-      - name: Build Rust library
-        run: cargo build --release
       - name: Run Python examples
         run: |
           python3 examples/Python/basic.py > /dev/null
           python3 examples/Python/self_print.py > /dev/null
 
   test-go:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -46,12 +73,11 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: actions/setup-go@v7
         with:
           go-version: stable
           check-latest: true
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build and run Go examples
         run: |
           cd examples/Go
@@ -60,6 +86,7 @@ jobs:
           make run-self_print > /dev/null
 
   test-ruby:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -67,19 +94,19 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ruby
       - name: Install FFI gem
         run: gem install ffi
-      - name: Build Rust library
-        run: cargo build --release
       - name: Run Ruby examples
         run: |
           ruby examples/Ruby/basic.rb > /dev/null
           ruby examples/Ruby/self_print.rb > /dev/null
 
   test-julia:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -87,21 +114,20 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: julia-actions/setup-julia@v3
-      - name: Build Rust library
-        run: cargo build --release
       - name: Run Julia examples
         run: |
           julia examples/Julia/basic.jl > /dev/null
           julia examples/Julia/self_print.jl > /dev/null
 
   test-d:
+    needs: build-library
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: dlang-community/setup-dlang@v2.0.0
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build and run D examples
         run: |
           cd examples/D
@@ -110,6 +136,7 @@ jobs:
           make run-self_print > /dev/null
 
   test-zig:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -117,11 +144,10 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: mlugg/setup-zig@v2
         with:
           version: latest
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build Zig examples
         run: |
           cd examples/Zig
@@ -140,6 +166,7 @@ jobs:
           LD_LIBRARY_PATH=../../target/release ./zig-out/bin/self_print > /dev/null
 
   test-nim:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -147,9 +174,8 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: jiro4989/setup-nim-action@v2
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build and run Nim examples
         run: |
           cd examples/Nim
@@ -157,6 +183,7 @@ jobs:
           nim c -r self_print.nim > /dev/null
 
   test-v:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -164,6 +191,7 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - name: Install V
         run: |
           if [ "$RUNNER_OS" = Linux ]; then
@@ -171,8 +199,6 @@ jobs:
           fi
           brew install vlang
           echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
-      - name: Build Rust library
-        run: cargo build --release
       - name: Run V examples
         run: |
           cd examples/V
@@ -180,9 +206,11 @@ jobs:
           v run self_print.v > /dev/null
 
   test-odin:
+    needs: build-library
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - name: Install Odin
         env:
           GH_TOKEN: ${{ github.token }}
@@ -191,8 +219,6 @@ jobs:
           gh release download --repo odin-lang/Odin --pattern 'odin-linux-amd64-*.tar.gz' --output "$RUNNER_TEMP/odin.tar.gz"
           tar -xzf "$RUNNER_TEMP/odin.tar.gz" -C "$RUNNER_TEMP/odin" --strip-components=1
           echo "$RUNNER_TEMP/odin" >> "$GITHUB_PATH"
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build and run Odin examples
         run: |
           cd examples/Odin
@@ -201,6 +227,7 @@ jobs:
           make run-self_print > /dev/null
 
   test-typescript:
+    needs: build-library
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -208,11 +235,10 @@ jobs:
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
+      - *download-library
       - uses: actions/setup-node@v7
         with:
           node-version: latest
-      - name: Build Rust library
-        run: cargo build --release
       - name: Build and run TypeScript examples
         run: |
           cd examples/TypeScript
